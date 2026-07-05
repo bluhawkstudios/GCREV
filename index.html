@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>GCCPL — Revenue Over Time (INR)</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
@@ -14,28 +14,131 @@
     --title:#1b2a3a;
   }
   *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
   body{
     font-family:"Segoe UI", Arial, Helvetica, sans-serif;
     background:#fff;color:var(--text);
-    display:flex;justify-content:center;padding:32px 16px;
+    display:flex;justify-content:center;
+    padding:clamp(14px, 3vw, 32px) clamp(12px, 2.5vw, 16px);
+    padding-left:max(clamp(12px,2.5vw,16px), env(safe-area-inset-left));
+    padding-right:max(clamp(12px,2.5vw,16px), env(safe-area-inset-right));
   }
-  .card{width:100%;max-width:1020px}
+  .card{width:100%;max-width:1020px;min-width:0}
   .head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:6px}
-  h1{font-size:20px;font-weight:600;color:var(--title);letter-spacing:.2px}
-  .sub{font-size:12.5px;color:#8a8a8a;margin-top:3px}
+  h1{font-size:clamp(16.5px, 2.4vw, 20px);font-weight:600;color:var(--title);letter-spacing:.2px}
+  .sub{font-size:clamp(11.5px, 1.6vw, 12.5px);color:#8a8a8a;margin-top:3px}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;justify-content:flex-end}
   .toggle{display:inline-flex;border:1px solid #d9d9d9;border-radius:6px;overflow:hidden}
-  .toggle button{border:none;background:#fff;color:#666;font-size:13px;padding:7px 16px;cursor:pointer;transition:background .15s,color .15s;border-left:1px solid #e5e5e5}
+  .toggle button{
+    border:none;background:#fff;color:#666;font-size:13px;
+    padding:9px 16px;min-height:40px;cursor:pointer;
+    transition:background .15s,color .15s;border-left:1px solid #e5e5e5;
+    touch-action:manipulation;
+  }
   .toggle button:first-child{border-left:none}
   .toggle button.active{background:var(--navy);color:#fff}
   .toggle button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
-  .legend{display:flex;gap:22px;margin:14px 2px 6px;font-size:12.5px}
-  .legend span{display:inline-flex;align-items:center;gap:7px}
-  .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
-  .chart-wrap{position:relative;height:440px}
-  .stats{display:flex;gap:32px;margin-top:18px;flex-wrap:wrap}
-  .stat b{display:block;font-size:19px;color:var(--title);font-weight:600}
-  .stat small{font-size:11.5px;color:#9a9a9a;text-transform:uppercase;letter-spacing:.6px}
-  @media (max-width:560px){.chart-wrap{height:330px}}
+
+  /* Custom month-range row */
+  .range{
+    display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+    margin:12px 0 0;padding:10px 12px;
+    background:#f7f9fa;border:1px solid #e6e9ec;border-radius:8px;
+    font-size:12.5px;color:#666;
+  }
+  .range label{font-weight:600;color:var(--title);font-size:12.5px}
+  .presets{display:inline-flex;gap:6px;flex-wrap:wrap;margin-right:4px}
+  .presets button{
+    border:1px solid #d9d9d9;border-radius:999px;background:#fff;color:#555;
+    font-size:12px;padding:6px 12px;min-height:32px;cursor:pointer;font-family:inherit;
+    transition:background .15s,color .15s,border-color .15s;touch-action:manipulation;white-space:nowrap;
+  }
+  .presets button.active{background:var(--navy);border-color:var(--navy);color:#fff}
+  .presets button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+  .range select{
+    border:1px solid #d9d9d9;border-radius:6px;background:#fff;color:#444;
+    font-size:13px;padding:8px 10px;min-height:38px;cursor:pointer;font-family:inherit;
+  }
+  .range select:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+  .range .reset{
+    border:none;background:none;color:var(--navy);font-size:12.5px;cursor:pointer;
+    text-decoration:underline;padding:6px 4px;touch-action:manipulation;
+  }
+  .range .hint{color:#9a9a9a;margin-left:auto}
+
+  /* Multi-select industry dropdown */
+  .dd{position:relative}
+  .dd-btn{
+    border:1px solid #d9d9d9;border-radius:6px;background:#fff;color:#444;
+    font-size:13px;padding:9px 30px 9px 12px;min-height:40px;cursor:pointer;font-family:inherit;
+    max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;
+    touch-action:manipulation;
+  }
+  .dd-btn::after{content:"\25BE";position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#888}
+  .dd-btn:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+  .dd-panel{
+    display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:50;
+    background:#fff;border:1px solid #d9d9d9;border-radius:8px;
+    box-shadow:0 8px 24px rgba(20,40,70,.14);
+    width:340px;max-height:min(380px, 60vh);overflow:auto;
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px;
+  }
+  .dd.open .dd-panel{display:block}
+  .dd-actions{
+    display:flex;gap:8px;padding:2px 6px 8px;border-bottom:1px solid #eee;margin-bottom:6px;
+    position:sticky;top:-8px;background:#fff;z-index:1;
+  }
+  .dd-actions button{border:none;background:none;color:var(--navy);font-size:12.5px;cursor:pointer;text-decoration:underline;padding:6px 2px;touch-action:manipulation}
+  .dd-item{display:flex;align-items:center;gap:9px;padding:9px 8px;border-radius:5px;cursor:pointer;font-size:13px;color:#444;min-height:38px}
+  .dd-item:hover{background:#f2f7f7}
+  .dd-item input{accent-color:var(--navy);width:16px;height:16px;cursor:pointer;flex:none}
+  .dd-item .name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dd-item .amt{margin-left:auto;color:#9a9a9a;font-size:12px;white-space:nowrap;flex:none}
+  .dd-item.all{font-weight:600;color:var(--title)}
+
+  .legend{display:flex;gap:12px 22px;margin:14px 2px 6px;font-size:12.5px;flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:7px;min-width:0}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+  .chart-wrap{position:relative;height:clamp(300px, 55vh, 460px);min-width:0}
+  .stats{
+    display:grid;grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
+    gap:16px 24px;margin-top:18px;
+  }
+  .stat b{display:block;font-size:clamp(16px, 2.2vw, 19px);color:var(--title);font-weight:600}
+  .stat small{font-size:11px;color:#9a9a9a;text-transform:uppercase;letter-spacing:.6px}
+
+  @media (max-width: 720px){
+    .head{flex-direction:column;align-items:stretch}
+    .controls{width:100%;justify-content:flex-start}
+    .dd{flex:1 1 100%;order:2}
+    .dd-btn{width:100%;max-width:none}
+    .dd-panel{left:0;right:0;width:auto}
+    .toggle{order:1;width:100%;display:flex}
+    .toggle button{flex:1;padding:9px 6px;font-size:12.5px}
+    .range{gap:8px}
+    .presets{
+      flex:1 1 100%;display:flex;flex-wrap:nowrap;overflow-x:auto;
+      -webkit-overflow-scrolling:touch;scrollbar-width:none;
+      padding-bottom:2px;margin-right:0;
+    }
+    .presets::-webkit-scrollbar{display:none}
+    .presets button{flex:none;min-height:36px}
+    .range label{flex:none}
+    .range select{flex:1 1 35%;min-width:110px;min-height:40px}
+    .range .reset{flex:none}
+    .range .hint{flex-basis:100%;margin-left:0}
+  }
+  @media (max-width: 400px){
+    .chart-wrap{height:280px}
+    .legend{font-size:11.5px;gap:8px 14px}
+    .stats{grid-template-columns:repeat(2, 1fr)}
+  }
+  @media (max-height: 480px) and (orientation: landscape){
+    .chart-wrap{height:72vh;min-height:220px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .toggle button, .dd-btn{transition:none}
+  }
 </style>
 </head>
 <body>
@@ -43,31 +146,74 @@
   <div class="head">
     <div>
       <h1>GCCPL — Revenue Over Time (INR)</h1>
-      <div class="sub">Placement revenue recognized on date of joining &middot; Apr 2020 &ndash; Jun 2026 &middot; 667 placements</div>
+      <div class="sub">Placement revenue recognized on date of joining &middot; Apr 2020 &ndash; Jun 2026</div>
     </div>
-    <div class="toggle" role="tablist" aria-label="Time period">
-      <button id="btn-month" class="active" onclick="setView('month')">By Month</button>
-      <button id="btn-quarter" onclick="setView('quarter')">By Quarter</button>
-      <button id="btn-year" onclick="setView('year')">By Year (FY)</button>
+    <div class="controls">
+      <div class="dd" id="dd">
+        <button class="dd-btn" id="ddBtn" onclick="toggleDD(event)" aria-haspopup="true" aria-expanded="false">All Industries</button>
+        <div class="dd-panel" id="ddPanel">
+          <div class="dd-actions">
+            <button onclick="selectAllInd(true)">Select all</button>
+            <button onclick="selectAllInd(false)">Clear</button>
+          </div>
+          <label class="dd-item all">
+            <input type="checkbox" id="chkAll" checked onchange="onAllToggle()">
+            <span class="name">All Industries</span> <span class="amt" id="allAmt"></span>
+          </label>
+          <div id="ddList"></div>
+        </div>
+      </div>
+      <div class="toggle" role="tablist" aria-label="Time period">
+        <button id="btn-month" class="active" onclick="setView('month')">By Month</button>
+        <button id="btn-quarter" onclick="setView('quarter')">By Quarter</button>
+        <button id="btn-year" onclick="setView('year')">By Year (FY)</button>
+      </div>
     </div>
   </div>
 
-  <div class="legend">
-    <span><span class="dot" style="background:var(--teal)"></span>Revenue (INR)</span>
+  <div class="range">
+    <div class="presets" id="presets" role="group" aria-label="Quick range">
+      <button data-p="1m" onclick="applyPreset('1m')">1M</button>
+      <button data-p="6m" onclick="applyPreset('6m')">6M</button>
+      <button data-p="ytd" onclick="applyPreset('ytd')">YTD</button>
+      <button data-p="fy" onclick="applyPreset('fy')">This FY</button>
+      <button data-p="1y" onclick="applyPreset('1y')">1Y</button>
+      <button data-p="5y" onclick="applyPreset('5y')">5Y</button>
+      <button data-p="all" class="active" onclick="applyPreset('all')">All Time</button>
+    </div>
+    <label for="fromSel">From</label>
+    <select id="fromSel" onchange="onRangeChange('from')"></select>
+    <label for="toSel">To</label>
+    <select id="toSel" onchange="onRangeChange('to')"></select>
+    <button class="reset" onclick="resetRange()">Reset to full range</button>
+    <span class="hint" id="rangeHint"></span>
   </div>
+
+  <div class="legend" id="legend"></div>
 
   <div class="chart-wrap"><canvas id="chart"></canvas></div>
 
   <div class="stats">
-    <div class="stat"><b>&#8377;6.48 Cr</b><small>Total revenue</small></div>
-    <div class="stat"><b>667</b><small>Placements</small></div>
-    <div class="stat"><b>FY22-23 &middot; &#8377;1.83 Cr</b><small>Best financial year</small></div>
-    <div class="stat"><b>&#8377;8.64 L</b><small>Avg per month (75 months)</small></div>
+    <div class="stat"><b id="stTotal">—</b><small>Total revenue (selection)</small></div>
+    <div class="stat"><b id="stCount">—</b><small>Placements</small></div>
+    <div class="stat"><b id="stBest">—</b><small>Best period (current view)</small></div>
+    <div class="stat"><b id="stShare">—</b><small>Share of total revenue</small></div>
   </div>
 </div>
 
 <script>
-const RAW = {"month": {"labels": ["Apr 2020", "May 2020", "Jun 2020", "Jul 2020", "Aug 2020", "Sep 2020", "Oct 2020", "Nov 2020", "Dec 2020", "Jan 2021", "Feb 2021", "Mar 2021", "Apr 2021", "May 2021", "Jun 2021", "Jul 2021", "Aug 2021", "Sep 2021", "Oct 2021", "Nov 2021", "Dec 2021", "Jan 2022", "Feb 2022", "Mar 2022", "Apr 2022", "May 2022", "Jun 2022", "Jul 2022", "Aug 2022", "Sep 2022", "Oct 2022", "Nov 2022", "Dec 2022", "Jan 2023", "Feb 2023", "Mar 2023", "Apr 2023", "May 2023", "Jun 2023", "Jul 2023", "Aug 2023", "Sep 2023", "Oct 2023", "Nov 2023", "Dec 2023", "Jan 2024", "Feb 2024", "Mar 2024", "Apr 2024", "May 2024", "Jun 2024", "Jul 2024", "Aug 2024", "Sep 2024", "Oct 2024", "Nov 2024", "Dec 2024", "Jan 2025", "Feb 2025", "Mar 2025", "Apr 2025", "May 2025", "Jun 2025", "Jul 2025", "Aug 2025", "Sep 2025", "Oct 2025", "Nov 2025", "Dec 2025", "Jan 2026", "Feb 2026", "Mar 2026", "Apr 2026", "May 2026", "Jun 2026"], "values": [594702, 357300, 171000, 143700, 0, 910860, 201176, 388680, 808211, 378284, 229000, 553600, 664040, 1000620, 942465, 406000, 739333, 779000, 1804833, 461083, 941133, 517733, 1030333, 1476713, 3251433, 2789933, 1361331, 1807803, 559200, 1892217, 745200, 1467227, 1238200, 908498, 620750, 1638250, 571500, 1168359, 1098270, 530950, 903200, 776880, 1391423, 978580, 184018, 497350, 151200, 144980, 1340900, 575500, 1235180, 1372564, 473000, 705000, 849482, 862298, 637764, 330000, 744410, 550750, 2272050, 255000, 1303570, 842966, 801500, 500000, 312250, 468509, 1033360, 430000, 661800, 1553394, 973500, 611300, 944819]}, "quarter": {"labels": ["FY20-21 Q1", "FY20-21 Q2", "FY20-21 Q3", "FY20-21 Q4", "FY21-22 Q1", "FY21-22 Q2", "FY21-22 Q3", "FY21-22 Q4", "FY22-23 Q1", "FY22-23 Q2", "FY22-23 Q3", "FY22-23 Q4", "FY23-24 Q1", "FY23-24 Q2", "FY23-24 Q3", "FY23-24 Q4", "FY24-25 Q1", "FY24-25 Q2", "FY24-25 Q3", "FY24-25 Q4", "FY25-26 Q1", "FY25-26 Q2", "FY25-26 Q3", "FY25-26 Q4", "FY26-27 Q1"], "values": [1123002, 1054560, 1398067, 1160884, 2607125, 1924333, 3207049, 3024779, 7402697, 4259220, 3450627, 3167498, 2838129, 2211030, 2554021, 793530, 3151580, 2550564, 2349544, 1625160, 3830620, 2144466, 1814119, 2645194, 2529619]}, "year": {"labels": ["FY20-21", "FY21-22", "FY22-23", "FY23-24", "FY24-25", "FY25-26", "FY26-27"], "values": [4736513, 10763286, 18280042, 8396710, 9676848, 10434399, 2529619]}};
+const DATA = {"months": ["Apr 2020", "May 2020", "Jun 2020", "Jul 2020", "Aug 2020", "Sep 2020", "Oct 2020", "Nov 2020", "Dec 2020", "Jan 2021", "Feb 2021", "Mar 2021", "Apr 2021", "May 2021", "Jun 2021", "Jul 2021", "Aug 2021", "Sep 2021", "Oct 2021", "Nov 2021", "Dec 2021", "Jan 2022", "Feb 2022", "Mar 2022", "Apr 2022", "May 2022", "Jun 2022", "Jul 2022", "Aug 2022", "Sep 2022", "Oct 2022", "Nov 2022", "Dec 2022", "Jan 2023", "Feb 2023", "Mar 2023", "Apr 2023", "May 2023", "Jun 2023", "Jul 2023", "Aug 2023", "Sep 2023", "Oct 2023", "Nov 2023", "Dec 2023", "Jan 2024", "Feb 2024", "Mar 2024", "Apr 2024", "May 2024", "Jun 2024", "Jul 2024", "Aug 2024", "Sep 2024", "Oct 2024", "Nov 2024", "Dec 2024", "Jan 2025", "Feb 2025", "Mar 2025", "Apr 2025", "May 2025", "Jun 2025", "Jul 2025", "Aug 2025", "Sep 2025", "Oct 2025", "Nov 2025", "Dec 2025", "Jan 2026", "Feb 2026", "Mar 2026", "Apr 2026", "May 2026", "Jun 2026"], "fy": ["FY20-21", "FY20-21", "FY20-21", "FY20-21", "FY20-21", "FY20-21", "FY20-21", "FY20-21", "FY20-21", "FY20-21", "FY20-21", "FY20-21", "FY21-22", "FY21-22", "FY21-22", "FY21-22", "FY21-22", "FY21-22", "FY21-22", "FY21-22", "FY21-22", "FY21-22", "FY21-22", "FY21-22", "FY22-23", "FY22-23", "FY22-23", "FY22-23", "FY22-23", "FY22-23", "FY22-23", "FY22-23", "FY22-23", "FY22-23", "FY22-23", "FY22-23", "FY23-24", "FY23-24", "FY23-24", "FY23-24", "FY23-24", "FY23-24", "FY23-24", "FY23-24", "FY23-24", "FY23-24", "FY23-24", "FY23-24", "FY24-25", "FY24-25", "FY24-25", "FY24-25", "FY24-25", "FY24-25", "FY24-25", "FY24-25", "FY24-25", "FY24-25", "FY24-25", "FY24-25", "FY25-26", "FY25-26", "FY25-26", "FY25-26", "FY25-26", "FY25-26", "FY25-26", "FY25-26", "FY25-26", "FY25-26", "FY25-26", "FY25-26", "FY26-27", "FY26-27", "FY26-27"], "quarter": ["FY20-21 Q1", "FY20-21 Q1", "FY20-21 Q1", "FY20-21 Q2", "FY20-21 Q2", "FY20-21 Q2", "FY20-21 Q3", "FY20-21 Q3", "FY20-21 Q3", "FY20-21 Q4", "FY20-21 Q4", "FY20-21 Q4", "FY21-22 Q1", "FY21-22 Q1", "FY21-22 Q1", "FY21-22 Q2", "FY21-22 Q2", "FY21-22 Q2", "FY21-22 Q3", "FY21-22 Q3", "FY21-22 Q3", "FY21-22 Q4", "FY21-22 Q4", "FY21-22 Q4", "FY22-23 Q1", "FY22-23 Q1", "FY22-23 Q1", "FY22-23 Q2", "FY22-23 Q2", "FY22-23 Q2", "FY22-23 Q3", "FY22-23 Q3", "FY22-23 Q3", "FY22-23 Q4", "FY22-23 Q4", "FY22-23 Q4", "FY23-24 Q1", "FY23-24 Q1", "FY23-24 Q1", "FY23-24 Q2", "FY23-24 Q2", "FY23-24 Q2", "FY23-24 Q3", "FY23-24 Q3", "FY23-24 Q3", "FY23-24 Q4", "FY23-24 Q4", "FY23-24 Q4", "FY24-25 Q1", "FY24-25 Q1", "FY24-25 Q1", "FY24-25 Q2", "FY24-25 Q2", "FY24-25 Q2", "FY24-25 Q3", "FY24-25 Q3", "FY24-25 Q3", "FY24-25 Q4", "FY24-25 Q4", "FY24-25 Q4", "FY25-26 Q1", "FY25-26 Q1", "FY25-26 Q1", "FY25-26 Q2", "FY25-26 Q2", "FY25-26 Q2", "FY25-26 Q3", "FY25-26 Q3", "FY25-26 Q3", "FY25-26 Q4", "FY25-26 Q4", "FY25-26 Q4", "FY26-27 Q1", "FY26-27 Q1", "FY26-27 Q1"], "series": {"All": [594702, 357300, 171000, 143700, 0, 910860, 201176, 388680, 808211, 378284, 229000, 553600, 664040, 1000620, 942465, 406000, 739333, 779000, 1804833, 461083, 941133, 517733, 1030333, 1476713, 3251433, 2789933, 1361331, 1807803, 559200, 1892217, 745200, 1467227, 1238200, 908498, 620750, 1638250, 571500, 1168359, 1098270, 530950, 903200, 776880, 1391423, 978580, 184018, 497350, 151200, 144980, 1340900, 575500, 1235180, 1372564, 473000, 705000, 849482, 862298, 637764, 330000, 744410, 550750, 2272050, 255000, 1303570, 842966, 801500, 500000, 312250, 468509, 1033360, 430000, 661800, 1553394, 973500, 611300, 944819], "Automotive / Rentals": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36000, 0, 0, 0, 0, 0, 0, 0, 0, 42000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Automotive / Tyres": [0, 0, 0, 0, 0, 376000, 0, 0, 160000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 702500, 0, 0, 0], "Automotive / Tyres & Manufacturing": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 133000, 452000, 276000, 323000, 488333, 726000, 439333, 255333, 558133, 322733, 418333, 805633, 1271233, 1750633, 407833, 520333, 120000, 1137800, 320800, 500000, 661000, 251000, 620750, 902500, 307500, 378300, 532000, 252700, 297500, 266000, 303000, 511000, 21478, 35000, 50400, 0, 526500, 378000, 286500, 445500, 161000, 385000, 80000, 231000, 261200, 330000, 120000, 112000, 475500, 120000, 0, 202000, 224000, 371000, 104000, 0, 0, 0, 0, 0, 0, 116000, 0], "Design & Creative Services": [0, 0, 0, 10000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Education": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 47000, 45833, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Electronics": [0, 0, 0, 0, 0, 0, 46426, 14280, 102815, 145584, 75000, 241000, 22000, 125000, 0, 0, 141000, 0, 0, 0, 0, 25000, 0, 0, 0, 40000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Entertainment & Sports": [0, 0, 0, 0, 0, 42000, 0, 45000, 175000, 0, 0, 0, 55440, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20000, 0, 25000, 0, 0, 0, 90000, 0, 105000, 114500, 0, 87300, 0, 238500, 566637], "FMCG": [0, 0, 0, 0, 0, 118000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50000, 105000, 300000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 120000, 162540, 0, 100800, 0, 0, 0, 116200, 0, 0, 0, 0, 68571, 45000, 0, 0, 180000, 720000, 135000, 623400, 63800, 0, 0, 118250, 0, 554400, 0, 0, 65500, 172500, 52800, 0], "Fashion & Retail": [0, 0, 0, 0, 0, 104000, 55000, 0, 58000, 102000, 0, 125000, 167600, 0, 0, 0, 0, 0, 252000, 42750, 0, 100000, 250000, 117600, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 529000, 0, 236250, 340200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 230000, 0, 0, 0, 0, 0, 270000, 0, 0, 88000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Financial Services": [260600, 159500, 60000, 0, 0, 30000, 38750, 0, 0, 19000, 101000, 0, 30000, 116620, 87465, 0, 0, 0, 0, 0, 25000, 70000, 0, 0, 50000, 0, 0, 0, 0, 230000, 30000, 0, 0, 0, 0, 100000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 58000, 167000, 98000, 0, 116800, 0, 0, 333200], "Healthcare & Wellness": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100000, 30000, 0, 89000, 0, 0, 0, 0], "Healthcare BPO / IT Services": [0, 10000, 50000, 0, 0, 0, 0, 0, 90000, 10000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "IT / BPO Services": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 756000, 0, 0, 0, 42000, 188000, 1530200, 394400, 753498, 93484, 239200, 0, 158400, 0, 319200, 168498, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 60500, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "IT / Technology Services": [334102, 187800, 61000, 113700, 0, 182550, 61000, 0, 65000, 0, 0, 117600, 67000, 120000, 510000, 60000, 0, 0, 265000, 58000, 58000, 0, 200000, 365480, 400000, 554900, 200000, 1193986, 200000, 524417, 200000, 927227, 200000, 410000, 0, 519750, 80000, 261059, 496270, 0, 210000, 299880, 796040, 216580, 0, 462350, 0, 0, 685400, 90000, 832480, 229424, 312000, 320000, 83300, 562727, 166600, 0, 433160, 0, 291550, 0, 608170, 408333, 287500, 0, 0, 95795, 41650, 0, 0, 0, 0, 0, 0], "Internal / GCCPL": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Jewellery / Retail": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 96000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Logistics": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80500, 0, 0, 0, 0], "Manufacturing (Industrial)": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 59143, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 191250, 258750, 0, 0, 0, 0, 290000, 0, 0, 0, 0, 102500, 0, 35985, 0, 0, 44982], "Manufacturing (Packaging)": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 81726, 0, 0, 0], "Marketing & Advertising": [0, 0, 0, 20000, 0, 0, 0, 29400, 0, 35700, 0, 70000, 120000, 19000, 0, 0, 0, 30000, 0, 0, 0, 0, 120000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 233240, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Others": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Professional Services": [0, 0, 0, 0, 0, 58310, 0, 0, 0, 0, 0, 0, 0, 30000, 0, 0, 110000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 135514, 0, 0, 83300, 40000, 69000, 0, 0], "Real Estate & Interiors": [0, 0, 0, 0, 0, 0, 0, 0, 0, 20000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 70000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 378000, 0, 0, 320432, 0, 164964, 0, 0, 0, 0, 0, 0, 0, 0, 129000, 0, 0, 58310, 0, 340000, 423583, 0, 0, 0], "Retail / Trading": [0, 0, 0, 0, 0, 0, 0, 0, 157396, 46000, 53000, 0, 69000, 138000, 69000, 23000, 0, 23000, 23000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 211000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 319640, 0, 0, 0, 0, 0, 0, 0, 0, 495000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 204000, 0, 0], "Sustainability / Environmental Services": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 79200, 0, 115000, 69000, 0, 528000, 204000, 0], "Trading": [0, 0, 0, 0, 0, 0, 0, 300000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50000, 0, 0, 0, 0, 0, 40000, 58000, 79000, 0, 116000, 184000, 0, 0, 0, 55500, 0, 0, 0, 0, 0, 0, 144980, 129000, 107500, 0, 0, 0, 0, 75250, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 77000, 0, 0, 0, 0, 0, 0], "Travel & Tourism": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19500, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "counts": {"All": [6, 6, 8, 4, 0, 10, 6, 4, 22, 15, 7, 13, 12, 22, 16, 6, 13, 8, 25, 6, 7, 9, 9, 15, 35, 25, 22, 14, 5, 17, 9, 11, 11, 9, 5, 11, 7, 11, 9, 4, 7, 7, 9, 8, 3, 4, 2, 2, 10, 5, 8, 10, 3, 5, 7, 6, 6, 3, 4, 3, 13, 2, 10, 8, 4, 3, 3, 6, 8, 6, 7, 12, 6, 7, 6], "Automotive / Rentals": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Automotive / Tyres": [0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0], "Automotive / Tyres & Manufacturing": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 6, 4, 4, 6, 6, 4, 3, 4, 5, 4, 6, 11, 12, 5, 5, 2, 13, 4, 4, 5, 3, 5, 5, 4, 4, 5, 2, 4, 4, 3, 4, 1, 1, 1, 0, 4, 3, 3, 5, 2, 4, 1, 3, 2, 3, 1, 1, 5, 1, 0, 2, 2, 2, 1, 0, 0, 0, 0, 0, 0, 1, 0], "Design & Creative Services": [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Education": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Electronics": [0, 0, 0, 0, 0, 0, 3, 1, 6, 8, 3, 8, 1, 5, 0, 0, 6, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Entertainment & Sports": [0, 0, 0, 0, 0, 1, 0, 1, 2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 2, 0, 2, 0, 4, 4], "FMCG": [0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 4, 1, 5, 1, 0, 0, 1, 0, 2, 0, 0, 1, 1, 1, 0], "Fashion & Retail": [0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 2, 2, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Financial Services": [2, 2, 1, 0, 0, 1, 1, 0, 0, 1, 2, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 2, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 2, 0, 0, 1], "Healthcare & Wellness": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 2, 0, 0, 0, 0], "Healthcare BPO / IT Services": [0, 1, 5, 0, 0, 0, 0, 0, 9, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "IT / BPO Services": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 0, 0, 0, 1, 4, 21, 7, 16, 2, 2, 0, 2, 0, 4, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "IT / Technology Services": [4, 3, 2, 2, 0, 3, 1, 0, 1, 0, 0, 2, 1, 2, 8, 1, 0, 0, 2, 1, 1, 0, 1, 4, 2, 4, 1, 7, 1, 3, 1, 6, 1, 2, 0, 3, 1, 3, 3, 0, 1, 2, 4, 1, 0, 3, 0, 0, 5, 1, 4, 2, 1, 1, 1, 2, 1, 0, 2, 0, 1, 0, 3, 2, 1, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0], "Internal / GCCPL": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Jewellery / Retail": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Logistics": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0], "Manufacturing (Industrial)": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 2, 0, 1, 0, 0, 1], "Manufacturing (Packaging)": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], "Marketing & Advertising": [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Others": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Professional Services": [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 0, 0], "Real Estate & Interiors": [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 2, 2, 0, 0, 0], "Retail / Trading": [0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 0, 3, 6, 3, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], "Sustainability / Environmental Services": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 3, 1, 0], "Trading": [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 2, 2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 2, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0], "Travel & Tourism": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "industry_totals": {"Automotive / Tyres & Manufacturing": 21545791, "IT / Technology Services": 16426780, "IT / BPO Services": 4703380, "FMCG": 3871761, "Fashion & Retail": 3067400, "Financial Services": 2180935, "Real Estate & Interiors": 1904289, "Retail / Trading": 1831036, "Entertainment & Sports": 1564377, "Trading": 1416230, "Automotive / Tyres": 1238500, "Sustainability / Environmental Services": 995200, "Manufacturing (Industrial)": 982610, "Electronics": 978105, "Marketing & Advertising": 712340, "Professional Services": 526124, "Healthcare & Wellness": 219000, "Healthcare BPO / IT Services": 160000, "Jewellery / Retail": 96000, "Education": 92833, "Manufacturing (Packaging)": 81726, "Logistics": 80500, "Automotive / Rentals": 78000, "Others": 35000, "Travel & Tourism": 19500, "Design & Creative Services": 10000, "Internal / GCCPL": 0}, "grand_total": 64817417};
+const N = DATA.months.length;
+const GRAND_TOTAL = DATA.grand_total;
+const ORDERED = Object.entries(DATA.industry_totals).sort((a,b)=>b[1]-a[1]).map(e=>e[0]);
+const PALETTE = ["#3ED6D0","#123B6D","#F2A24B","#8E5AC8","#E4586B","#4CAF6E",
+                 "#2E86C1","#C0722C","#7D8A2E","#B84FA0","#5C6BC0","#00897B",
+                 "#D4A017","#A0522D","#607D8B","#E91E63","#3F51B5","#795548",
+                 "#009688","#9E9D24","#F4511E","#6A1B9A","#0277BD","#558B2F",
+                 "#AD1457","#4E342E","#37474F"];
+let view = "month";
+let from = 0, to = N - 1;
+let chart;
 
 function inr(v){
   if (v === 0) return "\u20B90";
@@ -78,8 +224,134 @@ function inr(v){
 }
 function trim(s){ return s.replace(/\.?0+$/, ""); }
 function inrFull(v){ return "\u20B9" + v.toLocaleString("en-IN"); }
+function isSmall(){ return window.innerWidth < 720; }
 
-// Alternating vertical bands behind x categories (reference style)
+// Populate month range selectors
+(function(){
+  const f = document.getElementById("fromSel"), t = document.getElementById("toSel");
+  DATA.months.forEach((m,i)=>{
+    f.add(new Option(m, i));
+    t.add(new Option(m, i));
+  });
+  f.value = 0; t.value = N - 1;
+})();
+
+function markPreset(p){
+  document.querySelectorAll("#presets button").forEach(b => {
+    const on = b.dataset.p === p;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on);
+  });
+}
+function applyPreset(p){
+  const last = N - 1;
+  to = last;
+  if (p === "1m") from = last;
+  else if (p === "6m") from = Math.max(0, last - 5);
+  else if (p === "1y") from = Math.max(0, last - 11);
+  else if (p === "5y") from = Math.max(0, last - 59);
+  else if (p === "ytd"){
+    // First month of the latest calendar year in the data
+    const year = DATA.months[last].split(" ")[1];
+    from = DATA.months.findIndex(m => m.endsWith(year));
+  }
+  else if (p === "fy"){
+    // First month of the current financial year (Apr-Mar)
+    const curFY = DATA.fy[last];
+    from = DATA.fy.indexOf(curFY);
+  }
+  else from = 0; // all
+  document.getElementById("fromSel").value = from;
+  document.getElementById("toSel").value = to;
+  markPreset(p);
+  render();
+}
+function onRangeChange(which){
+  markPreset(null);
+  from = +document.getElementById("fromSel").value;
+  to = +document.getElementById("toSel").value;
+  if (from > to){
+    if (which === "from"){ to = from; document.getElementById("toSel").value = to; }
+    else { from = to; document.getElementById("fromSel").value = from; }
+  }
+  render();
+}
+function resetRange(){
+  markPreset("all");
+  from = 0; to = N - 1;
+  document.getElementById("fromSel").value = 0;
+  document.getElementById("toSel").value = N - 1;
+  render();
+}
+
+// Build industry dropdown
+(function(){
+  document.getElementById("allAmt").textContent = inr(GRAND_TOTAL);
+  const list = document.getElementById("ddList");
+  ORDERED.forEach((name)=>{
+    const lab = document.createElement("label");
+    lab.className = "dd-item";
+    lab.innerHTML = '<input type="checkbox" value="' + name.replace(/"/g,'&quot;') + '" onchange="onIndToggle()">' +
+      '<span class="name">' + name + '</span><span class="amt">' + inr(DATA.industry_totals[name]) + '</span>';
+    list.appendChild(lab);
+  });
+})();
+
+function toggleDD(e){
+  e.stopPropagation();
+  const dd = document.getElementById("dd");
+  dd.classList.toggle("open");
+  document.getElementById("ddBtn").setAttribute("aria-expanded", dd.classList.contains("open"));
+}
+document.addEventListener("click", (e)=>{
+  const dd = document.getElementById("dd");
+  if (!dd.contains(e.target)){
+    dd.classList.remove("open");
+    document.getElementById("ddBtn").setAttribute("aria-expanded","false");
+  }
+});
+document.addEventListener("keydown", (e)=>{
+  if (e.key === "Escape") document.getElementById("dd").classList.remove("open");
+});
+
+function indChecks(){ return [...document.querySelectorAll("#ddList input")]; }
+function selected(){
+  if (document.getElementById("chkAll").checked) return ["All"];
+  const s = indChecks().filter(c=>c.checked).map(c=>c.value);
+  return s.length ? s : ["All"];
+}
+function onAllToggle(){
+  if (document.getElementById("chkAll").checked) indChecks().forEach(c=>c.checked=false);
+  render();
+}
+function onIndToggle(){
+  const any = indChecks().some(c=>c.checked);
+  document.getElementById("chkAll").checked = !any;
+  render();
+}
+function selectAllInd(on){
+  indChecks().forEach(c=>c.checked=on);
+  document.getElementById("chkAll").checked = !on;
+  render();
+}
+
+// Aggregate a monthly series into the current view within [from, to]
+function aggregate(name){
+  const src = DATA.series[name];
+  if (view === "month"){
+    return {labels: DATA.months.slice(from, to+1), values: src.slice(from, to+1)};
+  }
+  const keyArr = view === "quarter" ? DATA.quarter : DATA.fy;
+  const labels = [], values = [];
+  for (let i = from; i <= to; i++){
+    const k = keyArr[i];
+    if (labels[labels.length-1] !== k){ labels.push(k); values.push(0); }
+    values[values.length-1] += src[i];
+  }
+  return {labels, values};
+}
+
+// Alternating vertical bands (reference style)
 const bandPlugin = {
   id: "bands",
   beforeDraw(chart){
@@ -99,35 +371,53 @@ const bandPlugin = {
   }
 };
 
-const css = s => getComputedStyle(document.documentElement).getPropertyValue(s).trim();
-let chart;
+function render(){
+  const sel = selected();
+  const small = isSmall();
+  const isAll = sel.length === 1 && sel[0] === "All";
 
-function build(view){
-  const d = RAW[view];
-  const dense = d.labels.length > 30;
+  document.getElementById("rangeHint").textContent =
+    DATA.months[from] + " \u2013 " + DATA.months[to] + " (" + (to - from + 1) + " months)";
+
+  const btn = document.getElementById("ddBtn");
+  btn.textContent = isAll ? "All Industries"
+    : (sel.length === 1 ? sel[0] : sel.length + " industries selected");
+
+  const aggs = sel.map(name => aggregate(name));
+  const labels = aggs[0].labels;
+  const dense = labels.length > 30;
+
+  const datasets = sel.map((name, i)=>{
+    const color = isAll ? "#3ED6D0" : PALETTE[ORDERED.indexOf(name) % PALETTE.length];
+    return {
+      label: name === "All" ? "All Industries" : name,
+      data: aggs[i].values,
+      borderColor: color, backgroundColor: color,
+      pointRadius: dense ? 0 : (small ? 3.5 : 4.5),
+      pointHoverRadius: 6, pointHitRadius: 12,
+      borderWidth: small ? 2 : 2.5, tension: 0.15
+    };
+  });
+
+  document.getElementById("legend").innerHTML = datasets.map(ds =>
+    '<span><span class="dot" style="background:' + ds.borderColor + '"></span>' + ds.label + '</span>'
+  ).join("");
+
   if (chart) chart.destroy();
   chart = new Chart(document.getElementById("chart"), {
     type: "line",
-    data: {
-      labels: d.labels,
-      datasets: [{
-        label: "Revenue",
-        data: d.values,
-        borderColor: css("--teal"), backgroundColor: css("--teal"),
-        pointRadius: dense ? 0 : 5, pointHoverRadius: 6,
-        borderWidth: 2.5, tension: 0.15
-      }]
-    },
+    data: {labels, datasets},
     options: {
       responsive: true, maintainAspectRatio: false,
-      layout: {padding:{top:8,right:12}},
+      layout: {padding:{top:8,right: small ? 6 : 12}},
       interaction: {mode:"index", intersect:false},
       plugins: {
         legend: {display:false},
         tooltip: {
-          backgroundColor:"#1b2a3a", padding:12, cornerRadius:6,
-          titleFont:{size:13}, bodyFont:{size:12.5},
-          callbacks: { label: c => " Revenue: " + inrFull(c.parsed.y) + " (" + inr(c.parsed.y) + ")" }
+          backgroundColor:"#1b2a3a", padding: small ? 10 : 12, cornerRadius:6,
+          titleFont:{size: small ? 12 : 13}, bodyFont:{size: small ? 11.5 : 12.5},
+          itemSort: (a,b)=> b.parsed.y - a.parsed.y,
+          callbacks: { label: c => " " + c.dataset.label + ": " + inrFull(c.parsed.y) + " (" + inr(c.parsed.y) + ")" }
         }
       },
       scales: {
@@ -135,30 +425,51 @@ function build(view){
           grid: {display:false},
           border: {color:"#c9c9c9"},
           ticks: {
-            color:"#6a6a6a", font:{size:12},
-            maxRotation: 0, autoSkip: true, maxTicksLimit: dense ? 14 : 30
+            color:"#6a6a6a", font:{size: small ? 10.5 : 12},
+            maxRotation: small ? 45 : 0, autoSkip:true,
+            maxTicksLimit: dense ? (small ? 7 : 14) : (small ? 8 : 30)
           }
         },
         y: {
           beginAtZero: true,
           grid: {color:"#e6e6e6"},
           border: {display:false},
-          ticks: {color:"#6a6a6a", font:{size:12.5}, callback: v => inr(v)}
+          ticks: {color:"#6a6a6a", font:{size: small ? 10.5 : 12.5}, maxTicksLimit: small ? 6 : 9, callback: v => inr(v)}
         }
       }
     },
     plugins: [bandPlugin]
   });
+
+  // Stats within range + selection
+  const names = isAll ? ["All"] : sel;
+  const combined = labels.map((_,i)=> names.reduce((s,n)=> s + aggregate(n).values[i], 0));
+  const total = combined.reduce((a,b)=>a+b,0);
+  let count = 0;
+  for (const n of names)
+    for (let i = from; i <= to; i++) count += DATA.counts[n][i];
+  let bi = 0; combined.forEach((v,i)=>{ if (v > combined[bi]) bi = i; });
+  document.getElementById("stTotal").textContent = inr(total);
+  document.getElementById("stCount").textContent = count;
+  document.getElementById("stBest").textContent = total > 0 ? labels[bi] + " \u00B7 " + inr(combined[bi]) : "\u2014";
+  document.getElementById("stShare").textContent = (total / GRAND_TOTAL * 100).toFixed(1) + "%";
 }
 
 function setView(v){
+  view = v;
   for (const k of ["month","quarter","year"])
     document.getElementById("btn-" + k).classList.toggle("active", k === v);
-  build(v);
+  render();
 }
 
-build("month");
+let lastSmall = isSmall(), rT;
+window.addEventListener("resize", ()=>{
+  clearTimeout(rT);
+  rT = setTimeout(()=>{ if (isSmall() !== lastSmall){ lastSmall = isSmall(); render(); } }, 200);
+});
+window.addEventListener("orientationchange", ()=> setTimeout(render, 250));
+
+render();
 </script>
 </body>
 </html>
-
