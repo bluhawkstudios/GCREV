@@ -181,6 +181,9 @@
       <button data-p="5y" onclick="applyPreset('5y')">5Y</button>
       <button data-p="all" class="active" onclick="applyPreset('all')">All Time</button>
     </div>
+    <select id="yearSel" onchange="onYearChange()" aria-label="Jump to a year">
+      <option value="">Year\u2026</option>
+    </select>
     <label for="fromSel">From</label>
     <select id="fromSel" onchange="onRangeChange('from')"></select>
     <label for="toSel">To</label>
@@ -226,6 +229,32 @@ function trim(s){ return s.replace(/\.?0+$/, ""); }
 function inrFull(v){ return "\u20B9" + v.toLocaleString("en-IN"); }
 function isSmall(){ return window.innerWidth < 720; }
 
+// Populate year selector (FY and calendar years)
+(function(){
+  const sel = document.getElementById("yearSel");
+  const gFY = document.createElement("optgroup"); gFY.label = "Financial Year";
+  [...new Set(DATA.fy)].forEach(y => gFY.appendChild(new Option(y, "fy:" + y)));
+  sel.appendChild(gFY);
+  const gCal = document.createElement("optgroup"); gCal.label = "Calendar Year";
+  [...new Set(DATA.months.map(m => m.split(" ")[1]))].forEach(y => gCal.appendChild(new Option(y, "cal:" + y)));
+  sel.appendChild(gCal);
+})();
+
+function onYearChange(){
+  const v = document.getElementById("yearSel").value;
+  if (!v) return;
+  const [kind, y] = v.split(":");
+  let idx = [];
+  if (kind === "fy") DATA.fy.forEach((f,i)=>{ if (f === y) idx.push(i); });
+  else DATA.months.forEach((m,i)=>{ if (m.endsWith(y)) idx.push(i); });
+  from = idx[0]; to = idx[idx.length-1];
+  document.getElementById("fromSel").value = from;
+  document.getElementById("toSel").value = to;
+  markPreset(null);
+  render();
+}
+function clearYearSel(){ document.getElementById("yearSel").value = ""; }
+
 // Populate month range selectors
 (function(){
   const f = document.getElementById("fromSel"), t = document.getElementById("toSel");
@@ -263,11 +292,13 @@ function applyPreset(p){
   else from = 0; // all
   document.getElementById("fromSel").value = from;
   document.getElementById("toSel").value = to;
+  clearYearSel();
   markPreset(p);
   render();
 }
 function onRangeChange(which){
   markPreset(null);
+  clearYearSel();
   from = +document.getElementById("fromSel").value;
   to = +document.getElementById("toSel").value;
   if (from > to){
@@ -278,6 +309,7 @@ function onRangeChange(which){
 }
 function resetRange(){
   markPreset("all");
+  clearYearSel();
   from = 0; to = N - 1;
   document.getElementById("fromSel").value = 0;
   document.getElementById("toSel").value = N - 1;
