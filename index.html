@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GCCPL — Revenue Over Time (INR)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --teal:#3ED6D0;
+    --navy:#123B6D;
+    --band:#ececec;
+    --text:#5a5a5a;
+    --title:#1b2a3a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI", Arial, Helvetica, sans-serif;
+    background:#fff;color:var(--text);
+    display:flex;justify-content:center;padding:32px 16px;
+  }
+  .card{width:100%;max-width:1020px}
+  .head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:6px}
+  h1{font-size:20px;font-weight:600;color:var(--title);letter-spacing:.2px}
+  .sub{font-size:12.5px;color:#8a8a8a;margin-top:3px}
+  .toggle{display:inline-flex;border:1px solid #d9d9d9;border-radius:6px;overflow:hidden}
+  .toggle button{border:none;background:#fff;color:#666;font-size:13px;padding:7px 16px;cursor:pointer;transition:background .15s,color .15s;border-left:1px solid #e5e5e5}
+  .toggle button:first-child{border-left:none}
+  .toggle button.active{background:var(--navy);color:#fff}
+  .toggle button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+  .legend{display:flex;gap:22px;margin:14px 2px 6px;font-size:12.5px}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .chart-wrap{position:relative;height:440px}
+  .stats{display:flex;gap:32px;margin-top:18px;flex-wrap:wrap}
+  .stat b{display:block;font-size:19px;color:var(--title);font-weight:600}
+  .stat small{font-size:11.5px;color:#9a9a9a;text-transform:uppercase;letter-spacing:.6px}
+  @media (max-width:560px){.chart-wrap{height:330px}}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="head">
+    <div>
+      <h1>GCCPL — Revenue Over Time (INR)</h1>
+      <div class="sub">Placement revenue recognized on date of joining &middot; Apr 2020 &ndash; Jun 2026 &middot; 667 placements</div>
+    </div>
+    <div class="toggle" role="tablist" aria-label="Time period">
+      <button id="btn-month" class="active" onclick="setView('month')">By Month</button>
+      <button id="btn-quarter" onclick="setView('quarter')">By Quarter</button>
+      <button id="btn-year" onclick="setView('year')">By Year (FY)</button>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><span class="dot" style="background:var(--teal)"></span>Revenue (INR)</span>
+  </div>
+
+  <div class="chart-wrap"><canvas id="chart"></canvas></div>
+
+  <div class="stats">
+    <div class="stat"><b>&#8377;6.48 Cr</b><small>Total revenue</small></div>
+    <div class="stat"><b>667</b><small>Placements</small></div>
+    <div class="stat"><b>FY22-23 &middot; &#8377;1.83 Cr</b><small>Best financial year</small></div>
+    <div class="stat"><b>&#8377;8.64 L</b><small>Avg per month (75 months)</small></div>
+  </div>
+</div>
+
+<script>
+const RAW = {"month": {"labels": ["Apr 2020", "May 2020", "Jun 2020", "Jul 2020", "Aug 2020", "Sep 2020", "Oct 2020", "Nov 2020", "Dec 2020", "Jan 2021", "Feb 2021", "Mar 2021", "Apr 2021", "May 2021", "Jun 2021", "Jul 2021", "Aug 2021", "Sep 2021", "Oct 2021", "Nov 2021", "Dec 2021", "Jan 2022", "Feb 2022", "Mar 2022", "Apr 2022", "May 2022", "Jun 2022", "Jul 2022", "Aug 2022", "Sep 2022", "Oct 2022", "Nov 2022", "Dec 2022", "Jan 2023", "Feb 2023", "Mar 2023", "Apr 2023", "May 2023", "Jun 2023", "Jul 2023", "Aug 2023", "Sep 2023", "Oct 2023", "Nov 2023", "Dec 2023", "Jan 2024", "Feb 2024", "Mar 2024", "Apr 2024", "May 2024", "Jun 2024", "Jul 2024", "Aug 2024", "Sep 2024", "Oct 2024", "Nov 2024", "Dec 2024", "Jan 2025", "Feb 2025", "Mar 2025", "Apr 2025", "May 2025", "Jun 2025", "Jul 2025", "Aug 2025", "Sep 2025", "Oct 2025", "Nov 2025", "Dec 2025", "Jan 2026", "Feb 2026", "Mar 2026", "Apr 2026", "May 2026", "Jun 2026"], "values": [594702, 357300, 171000, 143700, 0, 910860, 201176, 388680, 808211, 378284, 229000, 553600, 664040, 1000620, 942465, 406000, 739333, 779000, 1804833, 461083, 941133, 517733, 1030333, 1476713, 3251433, 2789933, 1361331, 1807803, 559200, 1892217, 745200, 1467227, 1238200, 908498, 620750, 1638250, 571500, 1168359, 1098270, 530950, 903200, 776880, 1391423, 978580, 184018, 497350, 151200, 144980, 1340900, 575500, 1235180, 1372564, 473000, 705000, 849482, 862298, 637764, 330000, 744410, 550750, 2272050, 255000, 1303570, 842966, 801500, 500000, 312250, 468509, 1033360, 430000, 661800, 1553394, 973500, 611300, 944819]}, "quarter": {"labels": ["FY20-21 Q1", "FY20-21 Q2", "FY20-21 Q3", "FY20-21 Q4", "FY21-22 Q1", "FY21-22 Q2", "FY21-22 Q3", "FY21-22 Q4", "FY22-23 Q1", "FY22-23 Q2", "FY22-23 Q3", "FY22-23 Q4", "FY23-24 Q1", "FY23-24 Q2", "FY23-24 Q3", "FY23-24 Q4", "FY24-25 Q1", "FY24-25 Q2", "FY24-25 Q3", "FY24-25 Q4", "FY25-26 Q1", "FY25-26 Q2", "FY25-26 Q3", "FY25-26 Q4", "FY26-27 Q1"], "values": [1123002, 1054560, 1398067, 1160884, 2607125, 1924333, 3207049, 3024779, 7402697, 4259220, 3450627, 3167498, 2838129, 2211030, 2554021, 793530, 3151580, 2550564, 2349544, 1625160, 3830620, 2144466, 1814119, 2645194, 2529619]}, "year": {"labels": ["FY20-21", "FY21-22", "FY22-23", "FY23-24", "FY24-25", "FY25-26", "FY26-27"], "values": [4736513, 10763286, 18280042, 8396710, 9676848, 10434399, 2529619]}};
+
+function inr(v){
+  if (v === 0) return "\u20B90";
+  const abs = Math.abs(v);
+  if (abs >= 1e7) return "\u20B9" + trim((v/1e7).toFixed(2)) + " Cr";
+  if (abs >= 1e5) return "\u20B9" + trim((v/1e5).toFixed(2)) + " L";
+  return "\u20B9" + v.toLocaleString("en-IN");
+}
+function trim(s){ return s.replace(/\.?0+$/, ""); }
+function inrFull(v){ return "\u20B9" + v.toLocaleString("en-IN"); }
+
+// Alternating vertical bands behind x categories (reference style)
+const bandPlugin = {
+  id: "bands",
+  beforeDraw(chart){
+    const {ctx, chartArea, scales:{x}} = chart;
+    if (!x || !chart.data.labels.length) return;
+    ctx.save();
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--band").trim();
+    const n = chart.data.labels.length;
+    const step = n > 1 ? (x.getPixelForValue(1) - x.getPixelForValue(0)) : (chartArea.right - chartArea.left);
+    const bandW = step * 0.62;
+    const stride = n > 30 ? 2 : 1;
+    for (let i = 0; i < n; i += stride){
+      const cx = x.getPixelForValue(i);
+      ctx.fillRect(cx - bandW/2, chartArea.top, bandW, chartArea.bottom - chartArea.top);
+    }
+    ctx.restore();
+  }
+};
+
+const css = s => getComputedStyle(document.documentElement).getPropertyValue(s).trim();
+let chart;
+
+function build(view){
+  const d = RAW[view];
+  const dense = d.labels.length > 30;
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById("chart"), {
+    type: "line",
+    data: {
+      labels: d.labels,
+      datasets: [{
+        label: "Revenue",
+        data: d.values,
+        borderColor: css("--teal"), backgroundColor: css("--teal"),
+        pointRadius: dense ? 0 : 5, pointHoverRadius: 6,
+        borderWidth: 2.5, tension: 0.15
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      layout: {padding:{top:8,right:12}},
+      interaction: {mode:"index", intersect:false},
+      plugins: {
+        legend: {display:false},
+        tooltip: {
+          backgroundColor:"#1b2a3a", padding:12, cornerRadius:6,
+          titleFont:{size:13}, bodyFont:{size:12.5},
+          callbacks: { label: c => " Revenue: " + inrFull(c.parsed.y) + " (" + inr(c.parsed.y) + ")" }
+        }
+      },
+      scales: {
+        x: {
+          grid: {display:false},
+          border: {color:"#c9c9c9"},
+          ticks: {
+            color:"#6a6a6a", font:{size:12},
+            maxRotation: 0, autoSkip: true, maxTicksLimit: dense ? 14 : 30
+          }
+        },
+        y: {
+          beginAtZero: true,
+          grid: {color:"#e6e6e6"},
+          border: {display:false},
+          ticks: {color:"#6a6a6a", font:{size:12.5}, callback: v => inr(v)}
+        }
+      }
+    },
+    plugins: [bandPlugin]
+  });
+}
+
+function setView(v){
+  for (const k of ["month","quarter","year"])
+    document.getElementById("btn-" + k).classList.toggle("active", k === v);
+  build(v);
+}
+
+build("month");
+</script>
+</body>
+</html>
